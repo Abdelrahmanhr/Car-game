@@ -1,0 +1,38 @@
+# Store text with LF in the repo and check it out as LF on every OS,
+# so macOS and Windows clones never produce line-ending-only diffs.
+* text=auto eol=lf
+
+# Code
+*.cs text eol=lf diff=csharp
+*.shader text eol=lf
+*.hlsl text eol=lf
+*.json text eol=lf
+*.inputactions text eol=lf
+
+# Unity YAML (force text so Git never guesses binary)
+*.unity text eol=lf
+*.prefab text eol=lf
+*.asset text eol=lf
+*.meta text eol=lf
+*.mat text eol=lf
+*.anim text eol=lf
+*.controller text eol=lf
+*.overrideController text eol=lf
+*.physicsMaterial2D text eol=lf
+*.spriteatlas text eol=lf
+*.spriteatlasv2 text eol=lf
+
+# Binary art and media
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.psd binary
+*.psb binary
+*.aseprite binary
+*.ase binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.ttf binary
+*.otf binary
+*.fbx binary

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 301b4eccc22de4ec7af8a0e72611977f, type: 3}
+  m_Name: LevelGenSettings
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGenSettings
+  flatChunk: {fileID: 3594252943488172772, guid: cbe35576858f3402cbb3688b781098db, type: 3}
+  chunks:
+  - prefab: {fileID: 3594252943488172772, guid: cbe35576858f3402cbb3688b781098db, type: 3}
+    weight: 40
+  - prefab: {fileID: 3211700740633906944, guid: 44286f2e647cb41338deabe5226760c3, type: 3}
+    weight: 12
+  - prefab: {fileID: 5077149733855811894, guid: 3e7dd1d4721414995baf93a155fed8bb, type: 3}
+    weight: 12
+  - prefab: {fileID: 1166411915495386200, guid: d76c4bf2da1fd441a93effe8b2f01ab4, type: 3}
+    weight: 7
+  - prefab: {fileID: 667087641861598244, guid: c379ced3549954f5b8f5a146818df5f4, type: 3}
+    weight: 7
+  - prefab: {fileID: 4036580346262695540, guid: 14e834758b7e44370aa27fb330b0e1a6, type: 3}
+    weight: 5
+  - prefab: {fileID: 6823319031035171570, guid: b5f253ed7692246bb8658b90d937361d, type: 3}
+    weight: 5
+  startFlatChunks: 12
+  minHeight: -6
+  maxHeight: 6
+  edgeMargin: 1.5
+  towardMiddleWeightMultiplier: 3
+  maxConsecutiveSlopes: 2
+  requireFlatBetweenReversals: 1
+  allowSteepAfterSteep: 0
+  seed: 0

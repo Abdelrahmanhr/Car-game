@@ -1,55 +1,37 @@
 fileFormatVersion: 2
-guid: d9561973083004b8ebc9158dc66de11f
+guid: 12b9840f2e49548999034ba6bddb479b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -9205209771085313039
-    second: Sprite3_strip16_0
+      213: -7530429356832129218
+    second: Machine_jumping_0
   - first:
-      213: 662195806579819866
-    second: Sprite3_strip16_1
+      213: 8797415157569286751
+    second: Machine_jumping_1
   - first:
-      213: 1471858148122684882
-    second: Sprite3_strip16_2
+      213: 5120776014829985246
+    second: Machine_jumping_2
   - first:
-      213: 646943908831696875
-    second: Sprite3_strip16_3
+      213: 4061101178965723757
+    second: Machine_jumping_3
   - first:
-      213: 6500694040231959484
-    second: Sprite3_strip16_4
+      213: 1103076333741624621
+    second: Machine_jumping_4
   - first:
-      213: 2476138927902392576
-    second: Sprite3_strip16_5
+      213: -7501296089903823643
+    second: Machine_jumping_5
   - first:
-      213: -7087191995411166805
-    second: Sprite3_strip16_6
+      213: 6675189031077987589
+    second: Machine_jumping_6
   - first:
-      213: 3201406626244143322
-    second: Sprite3_strip16_7
+      213: -2122243728720797009
+    second: Machine_jumping_7
   - first:
-      213: 1296849564641493472
-    second: Sprite3_strip16_8
+      213: 7990021714398610789
+    second: Machine_jumping_8
   - first:
-      213: -7629246903208635908
-    second: Sprite3_strip16_9
-  - first:
-      213: 9061527355043620009
-    second: Sprite3_strip16_10
-  - first:
-      213: 1273897602050383846
-    second: Sprite3_strip16_11
-  - first:
-      213: -5097006124056030845
-    second: Sprite3_strip16_12
-  - first:
-      213: 383567285976680858
-    second: Sprite3_strip16_13
-  - first:
-      213: -6526512612380715390
-    second: Sprite3_strip16_14
-  - first:
-      213: -5454041445435061693
-    second: Sprite3_strip16_15
+      213: 6587198220152004921
+    second: Machine_jumping_9
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -96,7 +78,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 12
+  spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -158,7 +140,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Sprite3_strip16_0
+      name: Machine_jumping_0
       rect:
         serializedVersion: 2
         x: 0
@@ -173,14 +155,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1fb41870c76804080800000000000000
-      internalID: -9205209771085313039
+      spriteID: e3ff8dbd56a8e7790800000000000000
+      internalID: -7530429356832129218
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_1
+      name: Machine_jumping_1
       rect:
         serializedVersion: 2
         x: 64
@@ -195,14 +177,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a5581fed397903900800000000000000
-      internalID: 662195806579819866
+      spriteID: f52fd80a972b61a70800000000000000
+      internalID: 8797415157569286751
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_2
+      name: Machine_jumping_2
       rect:
         serializedVersion: 2
         x: 128
@@ -217,14 +199,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2dded9eff271d6410800000000000000
-      internalID: 1471858148122684882
+      spriteID: edd184a87a6a01740800000000000000
+      internalID: 5120776014829985246
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_3
+      name: Machine_jumping_3
       rect:
         serializedVersion: 2
         x: 192
@@ -239,14 +221,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: be71483be086af800800000000000000
-      internalID: 646943908831696875
+      spriteID: d6a0c21710eeb5830800000000000000
+      internalID: 4061101178965723757
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_4
+      name: Machine_jumping_4
       rect:
         serializedVersion: 2
         x: 256
@@ -261,14 +243,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: cbb568599ca173a50800000000000000
-      internalID: 6500694040231959484
+      spriteID: d2d4fc8c41aee4f00800000000000000
+      internalID: 1103076333741624621
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_5
+      name: Machine_jumping_5
       rect:
         serializedVersion: 2
         x: 320
@@ -283,14 +265,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 001832c5c330d5220800000000000000
-      internalID: 2476138927902392576
+      spriteID: 5e4814623fa06e790800000000000000
+      internalID: -7501296089903823643
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_6
+      name: Machine_jumping_6
       rect:
         serializedVersion: 2
         x: 384
@@ -305,14 +287,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: ba986820e6c35ad90800000000000000
-      internalID: -7087191995411166805
+      spriteID: 505ccfd9e0903ac50800000000000000
+      internalID: 6675189031077987589
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_7
+      name: Machine_jumping_7
       rect:
         serializedVersion: 2
         x: 448
@@ -327,14 +309,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: ad82dd26d5ead6c20800000000000000
-      internalID: 3201406626244143322
+      spriteID: fa2ebc6a2964c82e0800000000000000
+      internalID: -2122243728720797009
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_8
+      name: Machine_jumping_8
       rect:
         serializedVersion: 2
         x: 512
@@ -349,14 +331,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0e1839bdec55ff110800000000000000
-      internalID: 1296849564641493472
+      spriteID: 56503629a6242ee60800000000000000
+      internalID: 7990021714398610789
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Sprite3_strip16_9
+      name: Machine_jumping_9
       rect:
         serializedVersion: 2
         x: 576
@@ -371,140 +353,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: cf1108eec587f1690800000000000000
-      internalID: -7629246903208635908
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Sprite3_strip16_10
-      rect:
-        serializedVersion: 2
-        x: 640
-        y: 0
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 9a42cdf8e1301cd70800000000000000
-      internalID: 9061527355043620009
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Sprite3_strip16_11
-      rect:
-        serializedVersion: 2
-        x: 704
-        y: 0
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 6ef5f62ae1bcda110800000000000000
-      internalID: 1273897602050383846
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Sprite3_strip16_12
-      rect:
-        serializedVersion: 2
-        x: 768
-        y: 0
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 38156ad6febc349b0800000000000000
-      internalID: -5097006124056030845
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Sprite3_strip16_13
-      rect:
-        serializedVersion: 2
-        x: 832
-        y: 0
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: a99c9141a64b25500800000000000000
-      internalID: 383567285976680858
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Sprite3_strip16_14
-      rect:
-        serializedVersion: 2
-        x: 896
-        y: 0
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 286d0f4ab5b2d65a0800000000000000
-      internalID: -6526512612380715390
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Sprite3_strip16_15
-      rect:
-        serializedVersion: 2
-        x: 960
-        y: 0
-        width: 64
-        height: 64
-      alignment: 0
-      pivot: {x: 0.5, y: 0.5}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 34ac59eb33a5f44b0800000000000000
-      internalID: -5454041445435061693
+      spriteID: 931ee3971ed6a6b50800000000000000
+      internalID: 6587198220152004921
       vertices: []
       indices: 
       edges: []
@@ -513,7 +363,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: e99fdb853d8084c6c93d7c6b049b97fd
+    spriteID: 849aa259d7f0447be9dcdaa2dd776134
     internalID: 0
     vertices: []
     indices: 
@@ -521,26 +371,18 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries:
-      - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+      entries: []
     nameFileIdTable:
-      Sprite3_strip16_0: -9205209771085313039
-      Sprite3_strip16_1: 662195806579819866
-      Sprite3_strip16_10: 9061527355043620009
-      Sprite3_strip16_11: 1273897602050383846
-      Sprite3_strip16_12: -5097006124056030845
-      Sprite3_strip16_13: 383567285976680858
-      Sprite3_strip16_14: -6526512612380715390
-      Sprite3_strip16_15: -5454041445435061693
-      Sprite3_strip16_2: 1471858148122684882
-      Sprite3_strip16_3: 646943908831696875
-      Sprite3_strip16_4: 6500694040231959484
-      Sprite3_strip16_5: 2476138927902392576
-      Sprite3_strip16_6: -7087191995411166805
-      Sprite3_strip16_7: 3201406626244143322
-      Sprite3_strip16_8: 1296849564641493472
-      Sprite3_strip16_9: -7629246903208635908
+      Machine_jumping_0: -7530429356832129218
+      Machine_jumping_1: 8797415157569286751
+      Machine_jumping_2: 5120776014829985246
+      Machine_jumping_3: 4061101178965723757
+      Machine_jumping_4: 1103076333741624621
+      Machine_jumping_5: -7501296089903823643
+      Machine_jumping_6: 6675189031077987589
+      Machine_jumping_7: -2122243728720797009
+      Machine_jumping_8: 7990021714398610789
+      Machine_jumping_9: 6587198220152004921
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
