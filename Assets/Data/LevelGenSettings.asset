@@ -15,25 +15,25 @@ MonoBehaviour:
   flatChunk: {fileID: 3594252943488172772, guid: cbe35576858f3402cbb3688b781098db, type: 3}
   chunks:
   - prefab: {fileID: 3594252943488172772, guid: cbe35576858f3402cbb3688b781098db, type: 3}
-    weight: 40
+    weight: 70
   - prefab: {fileID: 3211700740633906944, guid: 44286f2e647cb41338deabe5226760c3, type: 3}
-    weight: 12
-  - prefab: {fileID: 5077149733855811894, guid: 3e7dd1d4721414995baf93a155fed8bb, type: 3}
-    weight: 12
+    weight: 6
   - prefab: {fileID: 1166411915495386200, guid: d76c4bf2da1fd441a93effe8b2f01ab4, type: 3}
-    weight: 7
-  - prefab: {fileID: 667087641861598244, guid: c379ced3549954f5b8f5a146818df5f4, type: 3}
-    weight: 7
+    weight: 5
   - prefab: {fileID: 4036580346262695540, guid: 14e834758b7e44370aa27fb330b0e1a6, type: 3}
-    weight: 5
+    weight: 4
+  - prefab: {fileID: 5077149733855811894, guid: 3e7dd1d4721414995baf93a155fed8bb, type: 3}
+    weight: 4
+  - prefab: {fileID: 667087641861598244, guid: c379ced3549954f5b8f5a146818df5f4, type: 3}
+    weight: 8
   - prefab: {fileID: 6823319031035171570, guid: b5f253ed7692246bb8658b90d937361d, type: 3}
-    weight: 5
+    weight: 6
   startFlatChunks: 12
+  minFlatsBetweenSlopes: 4
+  minFlatsAfterUpSlope: 6
+  minSpeedForUpSlopes: 18
   minHeight: -6
   maxHeight: 6
   edgeMargin: 1.5
   towardMiddleWeightMultiplier: 3
-  maxConsecutiveSlopes: 2
-  requireFlatBetweenReversals: 1
-  allowSteepAfterSteep: 0
   seed: 0

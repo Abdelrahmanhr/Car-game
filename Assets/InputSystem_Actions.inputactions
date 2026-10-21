@@ -60,6 +60,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Trick",
+                    "type": "Button",
+                    "id": "3b7d2f4e-9c1a-4e8b-a6d5-0f2c8e7b1d43",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Previous",
                     "type": "Button",
                     "id": "2776c80d-3c14-4091-8c56-d04ced07a2b0",
@@ -387,12 +396,34 @@
                 },
                 {
                     "name": "",
-                    "id": "7c1e5a3d-2b8f-4e61-9a4c-5d0f3e8b1a27",
-                    "path": "<Touchscreen>/primaryTouch/press",
+                    "id": "a4e1c7d2-5b3f-4a8e-9d6c-2e7f1b8a3c50",
+                    "path": "<Keyboard>/d",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Touch",
-                    "action": "Jump",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Trick",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "c9f2e8a1-7d4b-4c3e-8a5f-6b1d0e9c2a74",
+                    "path": "<Keyboard>/rightArrow",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Trick",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "e2b8d4c6-1a9f-4e7b-b3c5-8d0a6f2e4b19",
+                    "path": "<Gamepad>/buttonWest",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Trick",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

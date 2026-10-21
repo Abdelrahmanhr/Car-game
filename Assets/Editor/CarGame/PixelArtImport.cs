@@ -5,19 +5,26 @@ using UnityEngine;
 
 /// <summary>
 /// Puts every sprite in Car Art on the same pixel-art import settings (16 PPU, Point, no compression)
-/// and re-slices the jump strip on a 64×64 grid so its frames don't shift against each other.
+/// and re-slices the animation strips on a grid so their frames don't shift against each other.
 /// </summary>
 public static class PixelArtImport
 {
     private static readonly string[] Textures =
     {
-        "machine.png", "machine_drive.png", "Machine_jumping.png",
+        "machine.png", "machine_drive.png", "Machine_jumping.png", "Machine_jumping3.png", "Car_Turnaround_animation.png",
         "Ground1.png", "Slope.png", "Slope3.png", "Slope4.png",
-        "Lamp.png", "obstical.png",
+        "Lamp.png", "Tree_1.png", "obstical.png",
+        "Sky.png", "Set_buildings_1.png", "Set_Buldings_2.png", "Set_Building3.png",
     };
 
-    private const string JumpStrip = "Machine_jumping.png";
-    private const int CarFrameSize = 64;
+    // Animation strips: cell size and pivot. The turnaround's 128×128 cells hold the car 36 px higher and
+    // 32 px further right than the 64×64 drive cells, so its pivot is moved by the same amount to line them up.
+    private static readonly (string file, int cellSize, Vector2 pivot)[] Strips =
+    {
+        ("Machine_jumping.png", 64, new Vector2(0.5f, 0.5f)),
+        ("Machine_jumping3.png", 64, new Vector2(0.5f, 0.5f)),
+        ("Car_Turnaround_animation.png", 128, new Vector2(64f / 128f, 68f / 128f)),
+    };
 
     public static void Apply()
     {
@@ -31,7 +38,10 @@ public static class PixelArtImport
             }
 
             bool changed = ApplyPixelArtSettings(importer);
-            if (file == JumpStrip) changed |= SliceGrid(importer, CarFrameSize);
+            foreach ((string strip, int cellSize, Vector2 pivot) in Strips)
+            {
+                if (file == strip) changed |= SliceGrid(importer, cellSize, pivot);
+            }
             if (changed) importer.SaveAndReimport();
         }
     }
@@ -63,7 +73,7 @@ public static class PixelArtImport
     }
 
     /// <summary>Snap the existing sprite rects onto a square grid, keeping their names and IDs.</summary>
-    private static bool SliceGrid(TextureImporter importer, int cellSize)
+    private static bool SliceGrid(TextureImporter importer, int cellSize, Vector2 pivot)
     {
         var factory = new SpriteDataProviderFactories();
         factory.Init();
@@ -80,15 +90,17 @@ public static class PixelArtImport
             return false;
         }
 
+        bool centered = pivot == new Vector2(0.5f, 0.5f);
+        SpriteAlignment alignment = centered ? SpriteAlignment.Center : SpriteAlignment.Custom;
         bool changed = false;
         for (int i = 0; i < rects.Length; i++)
         {
             var cell = new Rect(i * cellSize, 0, cellSize, cellSize);
-            if (rects[i].rect == cell && rects[i].alignment == SpriteAlignment.Center) continue;
+            if (rects[i].rect == cell && rects[i].alignment == alignment && rects[i].pivot == pivot) continue;
 
             rects[i].rect = cell;
-            rects[i].alignment = SpriteAlignment.Center;
-            rects[i].pivot = new Vector2(0.5f, 0.5f);
+            rects[i].alignment = alignment;
+            rects[i].pivot = pivot;
             changed = true;
         }
 

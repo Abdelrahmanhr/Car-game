@@ -35,12 +35,15 @@ public class RoadChunk : MonoBehaviour
 
     public RoadGrade EntryGrade => entryGrade;
     public RoadGrade ExitGrade => exitGrade;
+    public Vector3 EntryPosition => entry.position;
     public Vector3 ExitPosition => exit.position;
 
     /// <summary>Exit height minus entry height (units). Negative goes downhill.</summary>
     public float HeightDelta => exit.localPosition.y - entry.localPosition.y;
 
     public bool IsSlope => Mathf.Abs(HeightDelta) > 0.001f || entryGrade != RoadGrade.Flat || exitGrade != RoadGrade.Flat;
+
+    public bool IsFlat => !IsSlope;
 
     /// <summary>The prefab this instance was created from; set by the pool.</summary>
     public RoadChunk SourcePrefab { get; set; }

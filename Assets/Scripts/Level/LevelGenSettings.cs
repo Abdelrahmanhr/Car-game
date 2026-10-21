@@ -16,15 +16,26 @@ public class LevelGenSettings : ScriptableObject
     }
 
     [Header("Chunks")]
-    [Tooltip("Flat road. Used for the start and whenever no other chunk satisfies the rules.")]
+    [Tooltip("Flat road. Used for the start, between slopes, and whenever no other chunk satisfies the rules.")]
     [SerializeField] private RoadChunk flatChunk;
 
-    [Tooltip("All chunks the generator may pick from, with weights. Include the flat chunk here too.")]
+    [Tooltip("All chunks the generator may pick from, with weights. Include the flat chunk here too; a high flat weight keeps the road mostly straight.")]
     [SerializeField] private WeightedChunk[] chunks = Array.Empty<WeightedChunk>();
 
     [Header("Start")]
-    [Tooltip("Number of flat chunks at the start of a run, so the car can get up to speed.")]
+    [Tooltip("Number of flat chunks at the start of a run.")]
     [SerializeField, Min(0)] private int startFlatChunks = 12;
+
+    [Header("Slopes")]
+    [Tooltip("Minimum flat chunks between any two slopes. At least 1, which also rules out up-into-down crests and dips.")]
+    [SerializeField, Min(1)] private int minFlatsBetweenSlopes = 4;
+
+    [Tooltip("Minimum flat chunks after an up slope, so a launch off it lands on straight road.")]
+    [SerializeField, Min(1)] private int minFlatsAfterUpSlope = 6;
+
+    [Tooltip("Up slopes only spawn while the car is at least this fast (units/second), so it can launch off them. " +
+             "Chunks spawn about 2 seconds ahead of the car, so this is the speed then.")]
+    [SerializeField, Min(0f)] private float minSpeedForUpSlopes = 18f;
 
     [Header("Height band (units, relative to the start height)")]
     [Tooltip("The road never goes below this.")]
@@ -39,16 +50,6 @@ public class LevelGenSettings : ScriptableObject
     [Tooltip("Within the edge margin, chunks that move back toward the middle get their weight multiplied by this.")]
     [SerializeField, Min(1f)] private float towardMiddleWeightMultiplier = 3f;
 
-    [Header("Slope rules")]
-    [Tooltip("Maximum number of slope chunks in a row before a flat chunk is forced.")]
-    [SerializeField, Min(1)] private int maxConsecutiveSlopes = 2;
-
-    [Tooltip("Require flat road between uphill and downhill. Without it you get crests the car's belly scrapes on and dips that bounce it.")]
-    [SerializeField] private bool requireFlatBetweenReversals = true;
-
-    [Tooltip("Allow a steep edge to be followed directly by another steep edge.")]
-    [SerializeField] private bool allowSteepAfterSteep;
-
     [Header("Randomness")]
     [Tooltip("Random seed. 0 = different every run.")]
     [SerializeField] private int seed;
@@ -56,12 +57,12 @@ public class LevelGenSettings : ScriptableObject
     public RoadChunk FlatChunk => flatChunk;
     public WeightedChunk[] Chunks => chunks;
     public int StartFlatChunks => startFlatChunks;
+    public int MinFlatsBetweenSlopes => minFlatsBetweenSlopes;
+    public int MinFlatsAfterUpSlope => minFlatsAfterUpSlope;
+    public float MinSpeedForUpSlopes => minSpeedForUpSlopes;
     public float MinHeight => minHeight;
     public float MaxHeight => maxHeight;
     public float EdgeMargin => edgeMargin;
     public float TowardMiddleWeightMultiplier => towardMiddleWeightMultiplier;
-    public int MaxConsecutiveSlopes => maxConsecutiveSlopes;
-    public bool RequireFlatBetweenReversals => requireFlatBetweenReversals;
-    public bool AllowSteepAfterSteep => allowSteepAfterSteep;
     public int Seed => seed;
 }

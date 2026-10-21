@@ -131,7 +131,7 @@ public static class ChunkPrefabBuilder
     }
 
     /// <summary>A 4×4 white sprite, 1 unit square, tinted black for the ground fill.</summary>
-    private static Sprite EnsureFillSprite()
+    public static Sprite EnsureFillSprite()
     {
         if (!File.Exists(FillSpritePath))
         {

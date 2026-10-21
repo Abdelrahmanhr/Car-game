@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using UnityEngine;
 
 /// <summary>
-/// Picks the next chunk with weighted randomness while enforcing the coherence rules in LevelGenSettings.
+/// Picks the next chunk with weighted randomness while enforcing the rules in LevelGenSettings:
+/// mostly straight road, single slopes separated by flat road, and up slopes only at launch speed.
 /// Plain C# so it can be unit-tested without a scene.
 /// </summary>
 public class ChunkSelector
@@ -13,8 +13,8 @@ public class ChunkSelector
     private readonly List<float> candidateWeights = new List<float>();
 
     private int chunksPlaced;
-    private int consecutiveSlopes;
-    private RoadGrade lastExitGrade = RoadGrade.Flat;
+    private int flatsSinceSlope = int.MaxValue / 2;
+    private bool lastSlopeWentUp;
 
     /// <summary>Road height at the current end of the level, relative to the start (units).</summary>
     public float CurrentHeight { get; private set; }
@@ -25,7 +25,8 @@ public class ChunkSelector
         random = settings.Seed == 0 ? new System.Random() : new System.Random(settings.Seed);
     }
 
-    public RoadChunk Next()
+    /// <param name="carSpeed">The car's current horizontal speed, which gates up slopes.</param>
+    public RoadChunk Next(float carSpeed)
     {
         if (chunksPlaced < settings.StartFlatChunks) return Accept(settings.FlatChunk);
 
@@ -35,7 +36,7 @@ public class ChunkSelector
 
         foreach (LevelGenSettings.WeightedChunk option in settings.Chunks)
         {
-            if (option.prefab == null || option.weight <= 0f || !IsAllowed(option.prefab)) continue;
+            if (option.prefab == null || option.weight <= 0f || !IsAllowed(option.prefab, carSpeed)) continue;
 
             float weight = option.weight;
             if (MovesTowardMiddleNearEdge(option.prefab)) weight *= settings.TowardMiddleWeightMultiplier;
@@ -56,8 +57,10 @@ public class ChunkSelector
         return Accept(candidates[candidates.Count - 1]);
     }
 
-    private bool IsAllowed(RoadChunk chunk)
+    private bool IsAllowed(RoadChunk chunk, float carSpeed)
     {
+        if (chunk.IsFlat) return true;
+
         float delta = chunk.HeightDelta;
         float newHeight = CurrentHeight + delta;
 
@@ -66,15 +69,12 @@ public class ChunkSelector
         if (CurrentHeight >= settings.MaxHeight - settings.EdgeMargin && delta > 0f) return false;
         if (CurrentHeight <= settings.MinHeight + settings.EdgeMargin && delta < 0f) return false;
 
-        // Up straight into down (or the reverse) makes crests and dips the car can't drive cleanly.
-        int previousDirection = System.Math.Sign((int)lastExitGrade);
-        int nextDirection = System.Math.Sign((int)chunk.EntryGrade);
-        if (settings.RequireFlatBetweenReversals && previousDirection != 0 && nextDirection != 0 && previousDirection != nextDirection)
-            return false;
+        // Straight road between slopes; extra landing room after a launch ramp.
+        if (flatsSinceSlope < settings.MinFlatsBetweenSlopes) return false;
+        if (lastSlopeWentUp && flatsSinceSlope < settings.MinFlatsAfterUpSlope) return false;
 
-        if (!settings.AllowSteepAfterSteep && IsSteep(lastExitGrade) && IsSteep(chunk.EntryGrade)) return false;
-
-        if (chunk.IsSlope && consecutiveSlopes >= settings.MaxConsecutiveSlopes) return false;
+        // Up slopes are launch ramps: only when the car is fast enough to fly off them.
+        if (delta > 0f && carSpeed < settings.MinSpeedForUpSlopes) return false;
 
         return true;
     }
@@ -87,13 +87,18 @@ public class ChunkSelector
         return (nearTop && delta < 0f) || (nearBottom && delta > 0f);
     }
 
-    private static bool IsSteep(RoadGrade grade) => grade == RoadGrade.SteepUp || grade == RoadGrade.SteepDown;
-
     private RoadChunk Accept(RoadChunk chunk)
     {
         chunksPlaced++;
-        consecutiveSlopes = chunk.IsSlope ? consecutiveSlopes + 1 : 0;
-        lastExitGrade = chunk.ExitGrade;
+        if (chunk.IsFlat)
+        {
+            flatsSinceSlope++;
+        }
+        else
+        {
+            flatsSinceSlope = 0;
+            lastSlopeWentUp = chunk.HeightDelta > 0f;
+        }
         CurrentHeight += chunk.HeightDelta;
         return chunk;
     }
