@@ -3,10 +3,11 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// Builds the car's animation clips and Animator Controller states, and the Car prefab
-/// (physics root + Visual child + exhaust particles).
+/// (physics root + Visual child + exhaust and tyre smoke particles).
 /// </summary>
 public static class CarBuilder
 {
@@ -22,15 +23,18 @@ public static class CarBuilder
     private const string LaunchClipPath = EditorAssets.ArtFolder + "/CarJumpLaunch.anim";
     private const string AirClipPath = EditorAssets.ArtFolder + "/CarAir.anim";
     private const string LandClipPath = EditorAssets.ArtFolder + "/CarLand.anim";
-    private const string TurnaroundClipPath = EditorAssets.ArtFolder + "/CarTurnaround.anim";
 
     // Machine_jumping3: 0–2 squash (while held), 3–11 push off and rise, 11 in the air, 12 landing.
     private static readonly int[] ChargeFrames = { 0, 1, 2 };
     private static readonly int[] LaunchFrames = { 3, 4, 5, 6, 7, 8, 9, 10, 11 };
     private static readonly int[] AirFrames = { 11 };
     private static readonly int[] LandFrames = { 12 };
-    // Car_Turnaround_animation is a full 360° spin: 4 = facing right (the drive pose), 12 = facing left.
-    private static readonly int[] TurnaroundFrames = { 4, 5, 6, 7, 8, 9, 10, 11, 12 };
+    // Car_Turnaround_animation is a full 360° spin in 16 frames: 4 = facing right (the drive pose), 12 = facing left.
+    // CarAnimator picks a frame from the spin angle, so the list starts at the drive pose.
+    private const int SpinFrameCount = 16;
+    private const int SpinForwardFrame = 4;
+    private const float TurnaroundOldDefaultDuration = 0.45f;
+    private const float TurnaroundNewDefaultDuration = 0.2f;
 
     // Collider layout in units at 16 PPU, measured from the 64×64 car sprite (pivot at its centre).
     private const float WheelRadius = 0.3125f;                      // 5 px
@@ -39,20 +43,31 @@ public static class CarBuilder
     private static readonly Vector2 BodyOffset = new Vector2(0f, -0.1f);
     private static readonly Vector2 BodySize = new Vector2(3.7f, 1.6f);  // bottom sits ~1.5 px above the drawn body
     private static readonly Vector2 TailpipeOffset = new Vector2(-1.85f, -0.95f);
+    private static readonly Vector2 TyreSmokeOffset = new Vector2(0f, -WheelRadius); // from each wheel centre to where it meets the road
+    private const int CarSortingOrder = 10;   // the whole car, via its Sorting Group; in front of the road
 
-    /// <summary>Builds every clip and rebuilds the controller's states and transitions from scratch.</summary>
-    public static AnimationClip BuildAnimations()
+    /// <summary>
+    /// Builds every clip and rebuilds the controller's states and transitions from scratch.
+    /// Spins are not in the Animator: CarAnimator draws them straight from the spin frames.
+    /// </summary>
+    public static void BuildAnimations()
     {
         AnimationClip charge = BuildClip(ChargeClipPath, JumpStripPath, "Machine_jumping3", ChargeFrames, 16f);
         AnimationClip launch = BuildClip(LaunchClipPath, JumpStripPath, "Machine_jumping3", LaunchFrames, 12f);
         AnimationClip air = BuildClip(AirClipPath, JumpStripPath, "Machine_jumping3", AirFrames, 12f);
         AnimationClip land = BuildClip(LandClipPath, JumpStripPath, "Machine_jumping3", LandFrames, 12f);
-        AnimationClip turnaround = BuildClip(TurnaroundClipPath, TurnaroundStripPath, "Car_Turnaround_animation", TurnaroundFrames, 20f);
-        if (charge == null || launch == null || air == null || land == null || turnaround == null) return null;
+        if (charge == null || launch == null || air == null || land == null) return;
 
-        RebuildController(charge, launch, air, land, turnaround);
+        RebuildController(charge, launch, air, land);
         AssetDatabase.SaveAssets();
-        return turnaround;
+    }
+
+    /// <summary>The 16 spin frames, starting at the drive pose and going round the way the sheet is drawn.</summary>
+    private static Sprite[] LoadSpinFrames()
+    {
+        return Enumerable.Range(0, SpinFrameCount)
+            .Select(i => EditorAssets.LoadSprite(TurnaroundStripPath, $"Car_Turnaround_animation_{(SpinForwardFrame + i) % SpinFrameCount}"))
+            .ToArray();
     }
 
     /// <summary>A non-looping sprite clip. The last frame gets a full frame of time and then holds.</summary>
@@ -78,7 +93,7 @@ public static class CarBuilder
         return clip;
     }
 
-    private static void RebuildController(AnimationClip charge, AnimationClip launch, AnimationClip air, AnimationClip land, AnimationClip turnaround)
+    private static void RebuildController(AnimationClip charge, AnimationClip launch, AnimationClip air, AnimationClip land)
     {
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null)
@@ -91,9 +106,7 @@ public static class CarBuilder
         controller.AddParameter(new AnimatorControllerParameter { name = "Grounded", type = AnimatorControllerParameterType.Bool, defaultBool = true });
         controller.AddParameter("Charging", AnimatorControllerParameterType.Bool);
         controller.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
-        controller.AddParameter("Turnaround", AnimatorControllerParameterType.Trigger);
-        controller.AddParameter("Spinning", AnimatorControllerParameterType.Bool);
-        controller.AddParameter(new AnimatorControllerParameter { name = "TurnaroundSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+        controller.AddParameter(new AnimatorControllerParameter { name = "DriveSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
 
         // Keep the drive state (and its clip); rebuild everything else.
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
@@ -105,36 +118,29 @@ public static class CarBuilder
         foreach (AnimatorStateTransition transition in machine.anyStateTransitions) machine.RemoveAnyStateTransition(transition);
         foreach (AnimatorStateTransition transition in drive.transitions) drive.RemoveTransition(transition);
         machine.defaultState = drive;
+        // -1 while facing backward plays the wheels in reverse (see CarAnimator).
+        drive.speedParameterActive = true;
+        drive.speedParameter = "DriveSpeed";
 
         AnimatorState chargeState = AddState(machine, "CarJumpCharge", charge, drive, new Vector3(300f, -60f));
         AnimatorState launchState = AddState(machine, "CarJumpLaunch", launch, drive, new Vector3(550f, 40f));
         AnimatorState airState = AddState(machine, "CarAir", air, drive, new Vector3(550f, 180f));
         AnimatorState landState = AddState(machine, "CarLand", land, drive, new Vector3(300f, 260f));
-        AnimatorState turnState = AddState(machine, "CarTurnaround", turnaround, drive, new Vector3(800f, 110f));
-        turnState.speedParameterActive = true;
-        turnState.speedParameter = "TurnaroundSpeed";
 
         Transition(drive, chargeState).AddCondition(AnimatorConditionMode.If, 0f, "Charging");
         Transition(drive, airState).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
         Transition(chargeState, drive).AddCondition(AnimatorConditionMode.IfNot, 0f, "Charging");
         Transition(launchState, landState).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
         Transition(airState, landState).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
-        Transition(turnState, landState).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
-        Transition(turnState, airState).AddCondition(AnimatorConditionMode.IfNot, 0f, "Spinning");
         Transition(landState, chargeState).AddCondition(AnimatorConditionMode.If, 0f, "Charging");
         AnimatorStateTransition landToDrive = Transition(landState, drive);
         landToDrive.hasExitTime = true;
         landToDrive.exitTime = 1f;
 
-        // Any State transitions are checked first, so a jump or trick always wins.
+        // Any State transitions are checked first, so a jump always wins.
         AnimatorStateTransition toLaunch = machine.AddAnyStateTransition(launchState);
         Configure(toLaunch);
         toLaunch.AddCondition(AnimatorConditionMode.If, 0f, "Jump");
-
-        AnimatorStateTransition toTurn = machine.AddAnyStateTransition(turnState);
-        Configure(toTurn);
-        toTurn.canTransitionToSelf = true; // back-to-back tricks restart the spin
-        toTurn.AddCondition(AnimatorConditionMode.If, 0f, "Turnaround");
 
         EditorUtility.SetDirty(controller);
     }
@@ -163,7 +169,7 @@ public static class CarBuilder
     }
 
     /// <summary>Builds the Car prefab. Existing prefabs are kept (so your tuning survives) unless overwrite is true.</summary>
-    public static GameObject BuildCarPrefab(PhysicsMaterial2D wheelMaterial, AnimationClip turnaroundClip, bool overwrite)
+    public static GameObject BuildCarPrefab(PhysicsMaterial2D wheelMaterial, bool overwrite)
     {
         var existing = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath);
         if (existing != null && !overwrite) return existing;
@@ -198,7 +204,7 @@ public static class CarBuilder
 
         var input = new SerializedObject(root.AddComponent<CarInput>());
         input.FindProperty("jumpAction").objectReferenceValue = FindAction("Jump");
-        input.FindProperty("trickAction").objectReferenceValue = FindAction("Trick");
+        input.FindProperty("moveAction").objectReferenceValue = FindAction("Move");
         input.ApplyModifiedPropertiesWithoutUndo();
 
         root.AddComponent<CarDrive>();
@@ -217,12 +223,14 @@ public static class CarBuilder
         var carAnimator = new SerializedObject(root.AddComponent<CarAnimator>());
         carAnimator.FindProperty("animator").objectReferenceValue = animator;
         carAnimator.FindProperty("spriteRenderer").objectReferenceValue = spriteRenderer;
-        carAnimator.FindProperty("turnaroundClip").objectReferenceValue = turnaroundClip;
         carAnimator.ApplyModifiedPropertiesWithoutUndo();
+        SetSpinFrames(carAnimator.targetObject);
 
         var wobble = new SerializedObject(root.AddComponent<CarLandingWobble>());
         wobble.FindProperty("visual").objectReferenceValue = visual.transform;
         wobble.ApplyModifiedPropertiesWithoutUndo();
+
+        AddSpinEffects(root, visual.transform, spriteRenderer);
 
         ParticleSystem exhaust = BuildExhaust(root.transform);
         var exhaustComponent = new SerializedObject(root.AddComponent<CarExhaust>());
@@ -230,10 +238,119 @@ public static class CarBuilder
         exhaustComponent.FindProperty("tailpipeOffset").vector2Value = TailpipeOffset;
         exhaustComponent.ApplyModifiedPropertiesWithoutUndo();
 
+        AddDriftSmoke(root, rearWheel, frontWheel);
+        AddRoadSwitch(root, visual.transform);
+
         EditorAssets.EnsureFolder("Assets/Prefabs");
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, CarPrefabPath);
         Object.DestroyImmediate(root);
         return prefab;
+    }
+
+    /// <summary>
+    /// Brings an existing Car prefab up to date without touching your tuning: adds components that are missing
+    /// and moves values that still sit at an old default to the new default.
+    /// </summary>
+    public static void UpgradeCarPrefab()
+    {
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath) == null) return;
+
+        GameObject root = PrefabUtility.LoadPrefabContents(CarPrefabPath);
+        try
+        {
+            Transform visual = root.transform.Find("Visual");
+            var spriteRenderer = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
+            if (spriteRenderer == null)
+            {
+                Debug.LogWarning("[Car Game] Car prefab has no Visual child with a SpriteRenderer; use Rebuild Everything.");
+                return;
+            }
+
+            if (root.GetComponent<CarSpinEffects>() == null) AddSpinEffects(root, visual, spriteRenderer);
+            if (root.GetComponent<CarDriftSmoke>() == null)
+            {
+                CircleCollider2D[] wheels = root.GetComponents<CircleCollider2D>().OrderBy(w => w.offset.x).ToArray();
+                if (wheels.Length >= 2) AddDriftSmoke(root, wheels[0], wheels[wheels.Length - 1]);
+                else Debug.LogWarning("[Car Game] Car prefab doesn't have two wheel colliders; tyre smoke not added.");
+            }
+            if (root.GetComponent<CarRoadSwitch>() == null) AddRoadSwitch(root, visual);
+
+            if (root.TryGetComponent(out CarInput input))
+            {
+                var serialized = new SerializedObject(input);
+                SerializedProperty move = serialized.FindProperty("moveAction");
+                if (move.objectReferenceValue == null)
+                {
+                    move.objectReferenceValue = FindAction("Move");
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            if (root.TryGetComponent(out CarTricks tricks))
+            {
+                var serialized = new SerializedObject(tricks);
+                SerializedProperty duration = serialized.FindProperty("turnaroundDuration");
+                if (Mathf.Approximately(duration.floatValue, TurnaroundOldDefaultDuration))
+                {
+                    duration.floatValue = TurnaroundNewDefaultDuration;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            if (root.TryGetComponent(out CarAnimator carAnimator)) SetSpinFrames(carAnimator);
+
+            PrefabUtility.SaveAsPrefabAsset(root, CarPrefabPath);
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    private static void SetSpinFrames(Object carAnimator)
+    {
+        var serialized = new SerializedObject(carAnimator);
+        SerializedProperty frames = serialized.FindProperty("spinFrames");
+        Sprite[] sprites = LoadSpinFrames();
+        frames.arraySize = sprites.Length;
+        for (int i = 0; i < sprites.Length; i++) frames.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    /// <summary>
+    /// The Sorting Group draws the whole car (sprite, afterimages, smoke) as one, so the road switch can move all of it
+    /// behind the near buildings by changing a single order. Added first, or CarRoadSwitch would add one at order 0.
+    /// </summary>
+    private static void AddRoadSwitch(GameObject root, Transform visual)
+    {
+        if (!root.TryGetComponent(out SortingGroup group)) group = root.AddComponent<SortingGroup>();
+        group.sortingOrder = CarSortingOrder;
+
+        var roadSwitch = new SerializedObject(root.AddComponent<CarRoadSwitch>());
+        roadSwitch.FindProperty("visual").objectReferenceValue = visual;
+        roadSwitch.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void AddSpinEffects(GameObject root, Transform visual, SpriteRenderer spriteRenderer)
+    {
+        var effects = new SerializedObject(root.AddComponent<CarSpinEffects>());
+        effects.FindProperty("visual").objectReferenceValue = visual;
+        effects.FindProperty("spriteRenderer").objectReferenceValue = spriteRenderer;
+        effects.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void AddDriftSmoke(GameObject root, CircleCollider2D rearWheel, CircleCollider2D frontWheel)
+    {
+        // The front tyre's smoke draws behind the body: the car drives over it, and in front it would veil the whole car.
+        ParticleSystem rear = BuildTyreSmoke(root.transform, "Tyre Smoke (rear)", rearWheel.offset + TyreSmokeOffset, 11);
+        ParticleSystem front = BuildTyreSmoke(root.transform, "Tyre Smoke (front)", frontWheel.offset + TyreSmokeOffset, 9);
+
+        var drift = new SerializedObject(root.AddComponent<CarDriftSmoke>());
+        SerializedProperty smoke = drift.FindProperty("tyreSmoke");
+        smoke.arraySize = 2;
+        smoke.GetArrayElementAtIndex(0).objectReferenceValue = rear;
+        smoke.GetArrayElementAtIndex(1).objectReferenceValue = front;
+        drift.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static CircleCollider2D AddWheel(GameObject root, Vector2 offset, PhysicsMaterial2D material)
@@ -293,6 +410,68 @@ public static class CarBuilder
         renderer.renderMode = ParticleSystemRenderMode.Billboard;
         renderer.sharedMaterial = EnsureExhaustMaterial();
         renderer.sortingOrder = 9; // just behind the car
+
+        return particles;
+    }
+
+    /// <summary>
+    /// Pale pixel puffs kicked back and up off the road, left behind in world space so the moving car trails them.
+    /// Emission starts off; CarDriftSmoke switches it on while drifting.
+    /// </summary>
+    private static ParticleSystem BuildTyreSmoke(Transform parent, string name, Vector2 position, int sortingOrder)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = position;
+        go.transform.localRotation = Quaternion.Euler(-35f, -90f, 0f); // cone (+Z) points backward and up
+
+        var particles = go.AddComponent<ParticleSystem>();
+        particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+        ParticleSystem.MainModule main = particles.main;
+        main.loop = true;
+        main.playOnAwake = true;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+        main.startSpeed = new ParticleSystem.MinMaxCurve(1.5f, 4f);
+        main.startSize = new ParticleSystem.MinMaxCurve(3f / EditorAssets.PixelsPerUnit, 5f / EditorAssets.PixelsPerUnit);
+        main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 1f, 1f, 0.95f), new Color(0.78f, 0.78f, 0.8f, 0.85f));
+        main.gravityModifier = -0.15f;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        main.maxParticles = 150;
+
+        ParticleSystem.EmissionModule emission = particles.emission;
+        emission.enabled = false;
+        emission.rateOverTime = 35f;
+        emission.rateOverDistance = 2.5f;
+
+        ParticleSystem.ShapeModule shape = particles.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = 25f;
+        shape.radius = 0.15f;
+
+        var fade = new Gradient();
+        fade.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.7f, 0.7f, 0.72f), 1f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.4f), new GradientAlphaKey(0f, 1f) });
+        ParticleSystem.ColorOverLifetimeModule color = particles.colorOverLifetime;
+        color.enabled = true;
+        color.color = new ParticleSystem.MinMaxGradient(fade);
+
+        ParticleSystem.SizeOverLifetimeModule size = particles.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.8f, 1f, 2.6f));
+
+        // Air drag, so each puff shoots out and then hangs where it was left.
+        ParticleSystem.LimitVelocityOverLifetimeModule drag = particles.limitVelocityOverLifetime;
+        drag.enabled = true;
+        drag.limit = 0.5f;
+        drag.dampen = 0.15f;
+
+        var renderer = go.GetComponent<ParticleSystemRenderer>();
+        renderer.renderMode = ParticleSystemRenderMode.Billboard;
+        renderer.sharedMaterial = EnsureExhaustMaterial();
+        renderer.sortingOrder = sortingOrder;
 
         return particles;
     }

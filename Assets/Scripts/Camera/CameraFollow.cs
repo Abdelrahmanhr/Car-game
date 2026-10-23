@@ -14,13 +14,13 @@ public class CameraFollow : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float targetScreenX = 0.3f;
 
     [Tooltip("Vertical offset of the camera centre from the target (units). Positive shows more sky.")]
-    [SerializeField] private float verticalOffset = 2f;
+    [SerializeField] private float verticalOffset = 5.5f;
 
     [Tooltip("Time to catch up vertically (seconds). Higher = smoother but laggier.")]
     [SerializeField, Min(0f)] private float verticalSmoothTime = 0.3f;
 
     [Tooltip("Maximum vertical lag as a fraction of half the screen height. The camera is hard-clamped beyond this, so the target always stays on screen.")]
-    [SerializeField, Range(0f, 0.9f)] private float maxVerticalLag = 0.5f;
+    [SerializeField, Range(0f, 0.9f)] private float maxVerticalLag = 0.35f;
 
     private Camera cam;
     private float verticalVelocity;

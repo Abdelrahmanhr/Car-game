@@ -18,8 +18,18 @@ public static class ChunkPrefabBuilder
     private const float FlatMaxAngle = 1f;
 
     /// <summary>
-    /// Road surface of each tile, measured from the art: (x from the tile's left, y from the tile's bottom), in pixels.
-    /// The collider is a straight line through the pixel stairs (never more than 1 px off), so wheels don't bump on every step.
+    /// How far below the drawn curb line (the road's top edge) the car drives, in pixels. The car rolls along the grey
+    /// lane while buildings, lamps and trees stand on the curb behind it, so road and background share one ground level.
+    /// </summary>
+    public const int DriveLineDepthPx = 10;
+
+    /// <summary>Height of the curb line above the driving surface (units). Background layers and decorations stand on it.</summary>
+    public const float BackEdgeHeight = DriveLineDepthPx / (float)EditorAssets.PixelsPerUnit;
+
+    /// <summary>
+    /// Top of the curb line of each tile, measured from the art: (x from the tile's left, y from the tile's bottom), in pixels.
+    /// The collider runs <see cref="DriveLineDepthPx"/> below it, as a straight line through the pixel stairs
+    /// (never more than 1 px off), so wheels don't bump on every step.
     /// All tiles in the art slope downhill; uphill chunks are mirrored copies.
     /// </summary>
     private static readonly (string name, string texture, Vector2Int[] surface)[] Tiles =
@@ -67,6 +77,7 @@ public static class ChunkPrefabBuilder
         Vector2Int[] pixels = mirror
             ? surface.Select(p => new Vector2Int(tileWidth - p.x, p.y)).Reverse().ToArray()
             : surface;
+        pixels = pixels.Select(p => new Vector2Int(p.x, p.y - DriveLineDepthPx)).ToArray();
 
         // Chunk origin = Entry = road surface at the left edge. Everything is offset from it.
         Vector2Int entryPx = pixels[0];

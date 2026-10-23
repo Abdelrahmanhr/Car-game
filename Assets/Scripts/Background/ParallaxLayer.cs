@@ -33,6 +33,9 @@ public class ParallaxLayer : MonoBehaviour
     private float anchorVelocity;
     private bool hasAnchor;
 
+    /// <summary>Fraction of the camera's horizontal movement this layer copies.</summary>
+    public float HorizontalFollow => horizontalFollow;
+
     private void Awake()
     {
         if (viewCamera == null) viewCamera = Camera.main;

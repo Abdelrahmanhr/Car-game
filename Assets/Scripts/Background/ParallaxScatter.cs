@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,6 +16,9 @@ public class ParallaxScatter : MonoBehaviour
     [Tooltip("Random horizontal gap between neighbours (units). Negative values let them overlap.")]
     [SerializeField] private Vector2 gapRange = new Vector2(-0.5f, 1.5f);
 
+    [Tooltip("Size of every sprite. Whole numbers (1, 2, 3) keep the pixel art crisp; in between, some pixels come out wider than others.")]
+    [SerializeField, Min(0.1f)] private float scale = 1f;
+
     [Tooltip("Base sorting order. Neighbours alternate between this and +2 so overlaps draw consistently.")]
     [SerializeField] private int sortingOrder = -70;
 
@@ -23,6 +27,9 @@ public class ParallaxScatter : MonoBehaviour
 
     [Tooltip("Random seed. 0 = different every run.")]
     [SerializeField] private int seed;
+
+    /// <summary>Raised after a sprite is placed (new or reused), e.g. to put props in front of it.</summary>
+    public event Action<SpriteRenderer> Spawned;
 
     private readonly Queue<SpriteRenderer> active = new Queue<SpriteRenderer>();
     private readonly Stack<SpriteRenderer> free = new Stack<SpriteRenderer>();
@@ -36,6 +43,20 @@ public class ParallaxScatter : MonoBehaviour
     {
         layer = GetComponent<ParallaxLayer>();
         random = seed == 0 ? new System.Random() : new System.Random(seed);
+    }
+
+    /// <summary>Fraction of the camera's horizontal movement this layer copies.</summary>
+    public float HorizontalFollow => layer.HorizontalFollow;
+
+    /// <summary>True if any sprite, where it stands right now, overlaps the world X range.</summary>
+    public bool Overlaps(float worldLeft, float worldRight)
+    {
+        foreach (SpriteRenderer item in active)
+        {
+            Bounds bounds = item.bounds;
+            if (bounds.max.x > worldLeft && bounds.min.x < worldRight) return true;
+        }
+        return false;
     }
 
     private void LateUpdate()
@@ -65,15 +86,17 @@ public class ParallaxScatter : MonoBehaviour
         SpriteRenderer item = free.Count > 0 ? free.Pop() : CreateRenderer();
         item.sprite = sprite;
         item.sortingOrder = sortingOrder + spawnCount++ % 3;
+        item.transform.localScale = new Vector3(scale, scale, 1f);
 
         // Left edge at nextX, bottom edge on the layer's origin line, whatever the sprite's pivot.
         Bounds bounds = sprite.bounds;
-        item.transform.localPosition = new Vector3(nextX - bounds.min.x, -bounds.min.y, 0f);
+        item.transform.localPosition = new Vector3(nextX - bounds.min.x * scale, -bounds.min.y * scale, 0f);
         item.gameObject.SetActive(true);
         active.Enqueue(item);
+        Spawned?.Invoke(item);
 
         float gap = Mathf.Lerp(gapRange.x, gapRange.y, (float)random.NextDouble());
-        nextX += Mathf.Max(bounds.size.x + gap, 0.5f);
+        nextX += Mathf.Max(bounds.size.x * scale + gap, 0.5f);
     }
 
     private SpriteRenderer CreateRenderer()
@@ -83,5 +106,6 @@ public class ParallaxScatter : MonoBehaviour
         return item;
     }
 
-    private static float RightEdge(SpriteRenderer item) => item.transform.localPosition.x + item.sprite.bounds.max.x;
+    private static float RightEdge(SpriteRenderer item) =>
+        item.transform.localPosition.x + item.sprite.bounds.max.x * item.transform.localScale.x;
 }

@@ -29,13 +29,40 @@ public static class CarGameSetup
         ("GentleUp", 4f), ("SteepUp", 8f), ("LongUp", 6f),
     };
 
-    // Background layers, back to front. Follow = how much of the camera's movement the layer copies (higher = further away).
-    private static readonly (string name, string texture, float follow, float offset, int order, Vector2 gaps)[] BuildingLayers =
+    // Camera framing: the road sits low on screen with the buildings' full height above it.
+    private const float CameraVerticalOffset = 5.5f;
+    private const float CameraMaxVerticalLag = 0.35f;
+    private const float OldCameraVerticalOffset = 2f;
+    private const float OldCameraMaxVerticalLag = 0.5f;
+
+    // The background, seen from the side, as if in 3D: the car's road, then a row of buildings right beside it, then a
+    // second road with another row of buildings behind it, then the far skyline. Each row stands higher than the one in
+    // front of it, so it reads as further away. Heights are of the bottom edge, above the driving surface (units).
+    private const float NearBase = ChunkPrefabBuilder.BackEdgeHeight;    // on the car road's curb
+    private const float BackRoadTop = NearBase + 1.5f;                   // shows the back road's curb and both lanes
+    private const float FarBase = BackRoadTop + 1.5f;
+
+    // Building layers, back to front. Follow = how much of the camera's movement the layer copies (higher = further away).
+    // The near row is close beside the car: it scrolls almost with the road and is drawn bigger.
+    // The old values are what earlier builds used; Build Everything moves layers still at them to the new layout.
+    private static readonly (string name, string texture, float follow, float baseHeight, float scale, int order, Vector2 gaps,
+                             float oldFollow, float oldOffset, Vector2[] oldGaps)[] BuildingLayers =
     {
-        ("Buildings 3 (far)", "Set_Building3.png", 0.8f, -2f, -90, new Vector2(-0.5f, 1f)),
-        ("Buildings 2", "Set_Buldings_2.png", 0.65f, -2.5f, -80, new Vector2(0f, 2f)),
-        ("Buildings 1 (near)", "Set_buildings_1.png", 0.45f, -3f, -70, new Vector2(0.5f, 3f)),
+        ("Buildings 3 (far)", "Set_Building3.png", 0.93f, FarBase, 1f, -90, new Vector2(-0.5f, 1f),
+            0.8f, -2f, new[] { new Vector2(-0.5f, 1f) }),
+        ("Buildings 2", "Set_Buldings_2.png", 0.65f, BackRoadTop, 1f, -80, new Vector2(0f, 2f),
+            0.65f, -2.5f, new[] { new Vector2(0f, 2f) }),
+        ("Buildings 1 (near)", "Set_buildings_1.png", 0.2f, NearBase, 1.5f, -70, new Vector2(6f, 12f),
+            0.45f, -3f, new[] { new Vector2(0.5f, 3f), new Vector2(1.5f, 4.5f), new Vector2(3f, 7f) }),
     };
+    // Buildings sink one pixel behind whatever they stand on, so no seam can show.
+    private const float BuildingSink = 1f / EditorAssets.PixelsPerUnit;
+
+    private const string BackRoadName = "Back Road";
+    private const float BackRoadFollow = 0.6f;   // the tile is the same all along, so any value between the two rows looks right
+    private const int BackRoadOrder = -75;       // in front of Buildings 2's feet, behind Buildings 1
+    private const int CarOnBackRoadOrder = -72;  // the car on the back road: in front of it, behind Buildings 1 (-70)
+    private static readonly Color FarFillColor = new Color32(28, 50, 61, 255); // the skyline silhouettes' colour
 
     [MenuItem("Tools/Car Game/Build Everything (keeps tuning)")]
     public static void BuildEverything() => Build(resetTuning: false);
@@ -60,8 +87,9 @@ public static class CarGameSetup
         if (chunks == null) return;
 
         LevelGenSettings settings = EnsureLevelSettings(chunks, resetTuning);
-        AnimationClip turnaroundClip = CarBuilder.BuildAnimations();
-        GameObject carPrefab = CarBuilder.BuildCarPrefab(wheel, turnaroundClip, overwrite: resetTuning);
+        CarBuilder.BuildAnimations();
+        GameObject carPrefab = CarBuilder.BuildCarPrefab(wheel, overwrite: resetTuning);
+        if (!resetTuning) CarBuilder.UpgradeCarPrefab();
         AssetDatabase.SaveAssets();
 
         SetUpScene(carPrefab, settings, replaceCar: resetTuning);
@@ -120,8 +148,9 @@ public static class CarGameSetup
         CarDrive car = SetUpCar(carPrefab, replaceCar);
         SetUpCamera(camera, car.transform);
         LevelGenerator level = SetUpLevel(camera, settings, car.GetComponent<Rigidbody2D>());
-        SetUpDecorations(camera, level);
         SetUpBackground(camera, level);
+        SetUpProps();
+        SetUpRoadSwitch(car);
 
         EditorSceneManager.MarkSceneDirty(camera.gameObject.scene);
     }
@@ -158,6 +187,11 @@ public static class CarGameSetup
         if (!camera.TryGetComponent(out CameraFollow follow))
             follow = Undo.AddComponent<CameraFollow>(camera.gameObject);
         SetReferences(follow, ("target", car));
+
+        var framing = new SerializedObject(follow);
+        MoveOffOldDefault(framing.FindProperty("verticalOffset"), CameraVerticalOffset, OldCameraVerticalOffset);
+        MoveOffOldDefault(framing.FindProperty("maxVerticalLag"), CameraMaxVerticalLag, OldCameraMaxVerticalLag);
+        framing.ApplyModifiedProperties();
     }
 
     private static LevelGenerator SetUpLevel(Camera camera, LevelGenSettings settings, Rigidbody2D car)
@@ -174,58 +208,144 @@ public static class CarGameSetup
         return generator;
     }
 
-    private static void SetUpDecorations(Camera camera, LevelGenerator level)
+    /// <summary>
+    /// Street lamps and trees stand in front of the near buildings, attached to them (see ParallaxProps).
+    /// Replaces the old Decorations object, which put them along the road where the car could hop through them.
+    /// </summary>
+    private static void SetUpProps()
     {
-        RoadDecorator decorator = Object.FindFirstObjectByType<RoadDecorator>();
-        if (decorator == null)
-        {
-            var decorations = new GameObject("Decorations");
-            Undo.RegisterCreatedObjectUndo(decorations, "Create Decorations");
-            decorator = decorations.AddComponent<RoadDecorator>();
-        }
-        SetReferences(decorator, ("level", level), ("viewCamera", camera),
-            ("lampSprite", EditorAssets.LoadSprite($"{EditorAssets.ArtFolder}/Lamp.png")));
+        GameObject oldDecorations = GameObject.Find("Decorations");
+        if (oldDecorations != null) Undo.DestroyObjectImmediate(oldDecorations);
 
-        var serialized = new SerializedObject(decorator);
+        Transform near = GameObject.Find("Background")?.transform.Find(BuildingLayers[BuildingLayers.Length - 1].name);
+        if (near == null || near.GetComponent<ParallaxProps>() != null) return;
+
+        ParallaxProps props = Undo.AddComponent<ParallaxProps>(near.gameObject);
+        var serialized = new SerializedObject(props);
+        serialized.FindProperty("lampSprite").objectReferenceValue = EditorAssets.LoadSprite($"{EditorAssets.ArtFolder}/Lamp.png");
         SerializedProperty trees = serialized.FindProperty("treeSprites");
         trees.arraySize = 1;
         trees.GetArrayElementAtIndex(0).objectReferenceValue = EditorAssets.LoadSprite($"{EditorAssets.ArtFolder}/Tree_1.png");
         serialized.ApplyModifiedProperties();
     }
 
-    /// <summary>Sky plus three building layers, each its own parallax layer. Created once; tweak them in the scene.</summary>
+    /// <summary>
+    /// Sky, far skyline, back buildings, back road and near buildings, each its own parallax layer. Missing layers are
+    /// created; existing ones keep your tweaks, except values still at an old default, which move to the new layout.
+    /// </summary>
     private static void SetUpBackground(Camera camera, LevelGenerator level)
     {
-        if (GameObject.Find("Background") != null) return;
-
-        var background = new GameObject("Background");
-        Undo.RegisterCreatedObjectUndo(background, "Create Background");
-
-        ParallaxLayer sky = CreateLayer(background.transform, "Sky", camera, level, 0.95f, ParallaxLayer.VerticalAnchor.Camera, 0f);
-        ParallaxTiler tiler = sky.gameObject.AddComponent<ParallaxTiler>();
-        SetReferences(tiler, ("sprite", EditorAssets.LoadSprite($"{EditorAssets.ArtFolder}/Sky.png")));
-
-        foreach ((string name, string texture, float follow, float offset, int order, Vector2 gaps) in BuildingLayers)
+        GameObject background = GameObject.Find("Background");
+        if (background == null)
         {
-            ParallaxLayer layer = CreateLayer(background.transform, name, camera, level, follow, ParallaxLayer.VerticalAnchor.Road, offset);
+            background = new GameObject("Background");
+            Undo.RegisterCreatedObjectUndo(background, "Create Background");
+        }
+        Transform root = background.transform;
+
+        if (root.Find("Sky") == null)
+        {
+            ParallaxLayer sky = CreateLayer(root, "Sky", camera, level, 0.95f, ParallaxLayer.VerticalAnchor.Camera, 0f);
+            ParallaxTiler tiler = sky.gameObject.AddComponent<ParallaxTiler>();
+            SetReferences(tiler, ("sprite", EditorAssets.LoadSprite($"{EditorAssets.ArtFolder}/Sky.png")));
+        }
+
+        foreach (var row in BuildingLayers)
+        {
+            float offset = row.baseHeight - BuildingSink;
+            Transform existing = root.Find(row.name);
+            if (existing != null)
+            {
+                UpgradeBuildingLayer(existing, row.follow, offset, row.scale, row.gaps, row.oldFollow, row.oldOffset, row.oldGaps);
+                continue;
+            }
+
+            ParallaxLayer layer = CreateLayer(root, row.name, camera, level, row.follow, ParallaxLayer.VerticalAnchor.Road, offset);
             ParallaxScatter scatter = layer.gameObject.AddComponent<ParallaxScatter>();
-            Sprite[] sprites = AssetDatabase.LoadAllAssetsAtPath($"{EditorAssets.ArtFolder}/{texture}").OfType<Sprite>()
+            Sprite[] sprites = AssetDatabase.LoadAllAssetsAtPath($"{EditorAssets.ArtFolder}/{row.texture}").OfType<Sprite>()
                 .OrderBy(s => s.name).ToArray();
 
             var serialized = new SerializedObject(scatter);
             SerializedProperty list = serialized.FindProperty("sprites");
             list.arraySize = sprites.Length;
             for (int i = 0; i < sprites.Length; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
-            serialized.FindProperty("sortingOrder").intValue = order;
-            serialized.FindProperty("gapRange").vector2Value = gaps;
+            serialized.FindProperty("scale").floatValue = row.scale;
+            serialized.FindProperty("sortingOrder").intValue = row.order;
+            serialized.FindProperty("gapRange").vector2Value = row.gaps;
             serialized.ApplyModifiedProperties();
         }
+
+        // The skyline stands above the back row, so fill in below it with its own colour.
+        Transform far = root.Find(BuildingLayers[0].name);
+        if (far != null && far.GetComponent<ParallaxFill>() == null)
+        {
+            ParallaxFill fill = Undo.AddComponent<ParallaxFill>(far.gameObject);
+            var serialized = new SerializedObject(fill);
+            serialized.FindProperty("sprite").objectReferenceValue = ChunkPrefabBuilder.EnsureFillSprite();
+            serialized.FindProperty("color").colorValue = FarFillColor;
+            serialized.FindProperty("depth").floatValue = FarBase - NearBase;
+            serialized.ApplyModifiedProperties();
+        }
+
+        if (root.Find(BackRoadName) == null)
+        {
+            // Same tile as the road the car drives on. Its bottom tucks behind the car's road.
+            Sprite tile = EditorAssets.LoadSprite($"{EditorAssets.ArtFolder}/Ground1.png");
+            ParallaxLayer road = CreateLayer(root, BackRoadName, camera, level, BackRoadFollow, ParallaxLayer.VerticalAnchor.Road,
+                BackRoadTop - tile.bounds.max.y);
+            ParallaxTiler tiler = road.gameObject.AddComponent<ParallaxTiler>();
+            var serialized = new SerializedObject(tiler);
+            serialized.FindProperty("sprite").objectReferenceValue = tile;
+            serialized.FindProperty("sortingOrder").intValue = BackRoadOrder;
+            serialized.FindProperty("mirrorEveryOtherTile").boolValue = false;
+            serialized.ApplyModifiedProperties();
+        }
+    }
+
+    /// <summary>Tells the car where the back road is and which buildings stand between it and the front road.</summary>
+    private static void SetUpRoadSwitch(CarDrive car)
+    {
+        if (!car.TryGetComponent(out CarRoadSwitch roadSwitch)) return;
+
+        Transform near = GameObject.Find("Background")?.transform.Find(BuildingLayers[BuildingLayers.Length - 1].name);
+        var serialized = new SerializedObject(roadSwitch);
+        serialized.FindProperty("nearBuildings").objectReferenceValue = near != null ? near.GetComponent<ParallaxScatter>() : null;
+        serialized.FindProperty("backRoadHeight").floatValue = BackRoadTop - NearBase;
+        serialized.FindProperty("backRoadSortingOrder").intValue = CarOnBackRoadOrder;
+        serialized.ApplyModifiedProperties();
+    }
+
+    private static void UpgradeBuildingLayer(Transform existing, float follow, float offset, float scale, Vector2 gaps,
+                                             float oldFollow, float oldOffset, Vector2[] oldGaps)
+    {
+        if (existing.TryGetComponent(out ParallaxLayer layer))
+        {
+            var serialized = new SerializedObject(layer);
+            MoveOffOldDefault(serialized.FindProperty("horizontalFollow"), follow, oldFollow);
+            MoveOffOldDefault(serialized.FindProperty("verticalOffset"), offset, oldOffset);
+            serialized.ApplyModifiedProperties();
+        }
+        if (existing.TryGetComponent(out ParallaxScatter scatter))
+        {
+            var serialized = new SerializedObject(scatter);
+            SerializedProperty gapRange = serialized.FindProperty("gapRange");
+            if (oldGaps.Contains(gapRange.vector2Value)) gapRange.vector2Value = gaps;
+            MoveOffOldDefault(serialized.FindProperty("scale"), scale, 1f);
+            serialized.ApplyModifiedProperties();
+        }
+    }
+
+    /// <summary>Set a value that still sits at an old default to the new one; anything you changed is left alone.</summary>
+    private static void MoveOffOldDefault(SerializedProperty property, float newValue, float oldDefault)
+    {
+        if (Mathf.Approximately(property.floatValue, oldDefault)) property.floatValue = newValue;
     }
 
     private static ParallaxLayer CreateLayer(Transform parent, string name, Camera camera, LevelGenerator level,
                                              float follow, ParallaxLayer.VerticalAnchor anchor, float offset)
     {
         var go = new GameObject(name);
+        Undo.RegisterCreatedObjectUndo(go, "Create " + name);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = new Vector3(0f, offset, 0f);
         ParallaxLayer layer = go.AddComponent<ParallaxLayer>();

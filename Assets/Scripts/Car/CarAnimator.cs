@@ -2,17 +2,19 @@ using UnityEngine;
 
 /// <summary>
 /// Drives the car's Animator (on the Visual child) from gameplay state and mirrors the sprite when the car faces backward.
+/// While the car spins, the frame of the 360° spin sheet matching its angle replaces whatever the Animator showed,
+/// so spins can go either way and last as long as they're held.
 /// The Animator only swaps sprites; it never moves the Rigidbody's GameObject.
+/// Runs after CarJump/CarTricks so it always sees this frame's state.
 /// </summary>
+[DefaultExecutionOrder(50)]
 [RequireComponent(typeof(GroundSensor), typeof(CarJump), typeof(CarTricks))]
 public class CarAnimator : MonoBehaviour
 {
     private static readonly int GroundedHash = Animator.StringToHash("Grounded");
     private static readonly int ChargingHash = Animator.StringToHash("Charging");
     private static readonly int JumpHash = Animator.StringToHash("Jump");
-    private static readonly int TurnaroundHash = Animator.StringToHash("Turnaround");
-    private static readonly int SpinningHash = Animator.StringToHash("Spinning");
-    private static readonly int TurnaroundSpeedHash = Animator.StringToHash("TurnaroundSpeed");
+    private static readonly int DriveSpeedHash = Animator.StringToHash("DriveSpeed");
 
     [Tooltip("Animator on the Visual child.")]
     [SerializeField] private Animator animator;
@@ -20,8 +22,9 @@ public class CarAnimator : MonoBehaviour
     [Tooltip("SpriteRenderer on the Visual child. Mirrored while the car faces backward.")]
     [SerializeField] private SpriteRenderer spriteRenderer;
 
-    [Tooltip("The turnaround clip, used to match its playback speed to CarTricks' Turnaround Duration.")]
-    [SerializeField] private AnimationClip turnaroundClip;
+    [Tooltip("A full 360° spin in equal steps, in order. Element 0 must face forward (the drive pose); " +
+             "the spin to the right plays them forward, the spin to the left backward.")]
+    [SerializeField] private Sprite[] spinFrames;
 
     [Tooltip("After a jump, ignore ground contact for this long (seconds) so the take-off frames don't count as a landing.")]
     [SerializeField, Min(0f)] private float minAirTime = 0.15f;
@@ -40,16 +43,19 @@ public class CarAnimator : MonoBehaviour
         carTricks = GetComponent<CarTricks>();
     }
 
-    private void OnEnable()
-    {
-        carJump.Jumped += OnJumped;
-        carTricks.TrickStarted += OnTrickStarted;
-    }
+    private void OnEnable() => carJump.Jumped += OnJumped;
 
-    private void OnDisable()
+    private void OnDisable() => carJump.Jumped -= OnJumped;
+
+    // Start, not Awake: the Animator on the Visual child must be initialised before its parameters can be read.
+    private void Start()
     {
-        carJump.Jumped -= OnJumped;
-        carTricks.TrickStarted -= OnTrickStarted;
+        foreach (AnimatorControllerParameter parameter in animator.parameters)
+        {
+            if (parameter.nameHash == DriveSpeedHash) return;
+        }
+        Debug.LogWarning("[Car Game] Car.controller is out of date (no 'DriveSpeed' parameter), so the wheels won't turn " +
+                         "backward in reverse. Run Tools > Car Game > Build Everything.", this);
     }
 
     private void Update()
@@ -59,11 +65,20 @@ public class CarAnimator : MonoBehaviour
 
         animator.SetBool(GroundedHash, grounded);
         animator.SetBool(ChargingHash, carJump.IsCharging);
-        animator.SetBool(SpinningHash, carTricks.IsSpinning);
-        if (turnaroundClip != null)
-            animator.SetFloat(TurnaroundSpeedHash, turnaroundClip.length / carTricks.TurnaroundDuration);
+        // Facing backward the sprite is mirrored but the car still moves right, so the wheels must turn the other way.
+        animator.SetFloat(DriveSpeedHash, carTricks.IsFacingBackward ? -1f : 1f);
+    }
 
-        spriteRenderer.flipX = carTricks.IsFacingBackward;
+    // After the Animator has written this frame's sprite.
+    private void LateUpdate()
+    {
+        bool spinning = carTricks.IsSpinning && spinFrames != null && spinFrames.Length > 0;
+        // The spin frames are drawn for every angle, so they are never mirrored.
+        spriteRenderer.flipX = carTricks.IsFacingBackward && !spinning;
+        if (!spinning) return;
+
+        int frame = Mathf.RoundToInt(carTricks.SpinAngle / 360f * spinFrames.Length);
+        spriteRenderer.sprite = spinFrames[(frame % spinFrames.Length + spinFrames.Length) % spinFrames.Length];
     }
 
     private void OnJumped()
@@ -71,6 +86,4 @@ public class CarAnimator : MonoBehaviour
         animator.SetBool(GroundedHash, false);
         animator.SetTrigger(JumpHash);
     }
-
-    private void OnTrickStarted() => animator.SetTrigger(TurnaroundHash);
 }

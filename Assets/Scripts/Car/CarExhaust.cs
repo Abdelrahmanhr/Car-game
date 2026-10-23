@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// Keeps the exhaust particle emitter at the car's tailpipe, which swaps sides when the car faces backward,
-/// and puffs extra smoke when the car jumps.
+/// follows the car onto the back road, and puffs extra smoke when the car jumps.
 /// </summary>
 [RequireComponent(typeof(CarTricks), typeof(CarJump))]
 public class CarExhaust : MonoBehaviour
@@ -18,11 +18,13 @@ public class CarExhaust : MonoBehaviour
 
     private CarTricks carTricks;
     private CarJump carJump;
+    private CarRoadSwitch roadSwitch;
 
     private void Awake()
     {
         carTricks = GetComponent<CarTricks>();
         carJump = GetComponent<CarJump>();
+        TryGetComponent(out roadSwitch);
     }
 
     private void OnEnable() => carJump.Jumped += OnJumped;
@@ -33,7 +35,8 @@ public class CarExhaust : MonoBehaviour
     {
         bool backward = carTricks.IsFacingBackward;
         Transform emitter = exhaust.transform;
-        emitter.localPosition = new Vector3(backward ? -tailpipeOffset.x : tailpipeOffset.x, tailpipeOffset.y, 0f);
+        var tailpipe = new Vector3(backward ? -tailpipeOffset.x : tailpipeOffset.x, tailpipeOffset.y, 0f);
+        emitter.localPosition = roadSwitch != null ? roadSwitch.ToVisual(tailpipe) : tailpipe;
         // The emitter's cone points along its local +Z; turn it to blow out of the back of the car.
         emitter.localRotation = Quaternion.Euler(0f, backward ? 90f : -90f, 0f);
     }
