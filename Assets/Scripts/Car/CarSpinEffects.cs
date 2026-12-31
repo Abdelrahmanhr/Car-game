@@ -76,12 +76,13 @@ public class CarSpinEffects : MonoBehaviour
     private void LateUpdate()
     {
         float now = Time.time;
-        bool spinning = carTricks.IsSpinning;
+        // A road switch flip replaces the spin frames (see CarAnimator), so no smear or afterimages then.
+        bool spinning = carTricks.IsSpinning && (roadSwitch == null || roadSwitch.FlipSprite == null);
 
         // Smear: a sine bump over each half turn, so it is at normal size whenever the car faces forward or backward.
         float bump = spinning ? Mathf.Abs(Mathf.Sin(carTricks.SpinAngle * Mathf.Deg2Rad)) : 0f;
         // Times the road switch's size, which draws the car smaller on the back road.
-        float size = roadSwitch != null ? roadSwitch.VisualScale : 1f;
+        float size = roadSwitch != null ? roadSwitch.SpriteScale : 1f;
         visual.localScale = new Vector3((1f + smearStretch * bump) * size, (1f - smearSquash * bump) * size, 1f);
 
         if (spinning && now - lastSpawnTime >= afterimageInterval)

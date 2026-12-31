@@ -12,6 +12,8 @@ public static class PixelArtImport
     private static readonly string[] Textures =
     {
         "machine.png", "machine_drive.png", "Machine_jumping.png", "Machine_jumping3.png", "Car_Turnaround_animation.png",
+        "Manuel_wobble.png", "Manuel_wobble_constant.png",
+        "machine_flip_difinnitve_to_small.png", "reverse_machine_flip_difinnitve_to_bigl.png",
         "Ground1.png", "Slope.png", "Slope3.png", "Slope4.png",
         "Lamp.png", "Tree_1.png", "obstical.png",
         "Sky.png", "Set_buildings_1.png", "Set_Buldings_2.png", "Set_Building3.png",
@@ -19,11 +21,17 @@ public static class PixelArtImport
 
     // Animation strips: cell size and pivot. The turnaround's 128×128 cells hold the car 36 px higher and
     // 32 px further right than the 64×64 drive cells, so its pivot is moved by the same amount to line them up.
+    // The wheelie strips sit exactly where the drive strip does. The flip strips draw the full-size car 4 px higher,
+    // so their pivot is raised 4 px too.
     private static readonly (string file, int cellSize, Vector2 pivot)[] Strips =
     {
         ("Machine_jumping.png", 64, new Vector2(0.5f, 0.5f)),
         ("Machine_jumping3.png", 64, new Vector2(0.5f, 0.5f)),
         ("Car_Turnaround_animation.png", 128, new Vector2(64f / 128f, 68f / 128f)),
+        ("Manuel_wobble.png", 64, new Vector2(0.5f, 0.5f)),
+        ("Manuel_wobble_constant.png", 64, new Vector2(0.5f, 0.5f)),
+        ("machine_flip_difinnitve_to_small.png", 64, new Vector2(0.5f, 36f / 64f)),
+        ("reverse_machine_flip_difinnitve_to_bigl.png", 64, new Vector2(0.5f, 36f / 64f)),
     };
 
     public static void Apply()

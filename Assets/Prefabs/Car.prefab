@@ -14534,6 +14534,7 @@ GameObject:
   - component: {fileID: 4135942685234411962}
   - component: {fileID: 2905859963665044720}
   - component: {fileID: 9024016006025928509}
+  - component: {fileID: 576361763393158676}
   m_Layer: 0
   m_Name: Car
   m_TagString: Untagged
@@ -14742,6 +14743,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarInput
   jumpAction: {fileID: -2099379676528639254, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   moveAction: {fileID: -1680190386980627800, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+  wheelieAction: {fileID: 6922706409682635842, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   stickThreshold: 0.5
   pointerInput: 1
   swipeThreshold: 0.06
@@ -14925,13 +14927,73 @@ MonoBehaviour:
   visual: {fileID: 7199217521688993808}
   nearBuildings: {fileID: 0}
   backRoadHeight: 1.5
-  backRoadScale: 0.85
+  backRoadScale: 0.42
   tyreDepth: 1.25
   backRoadSortingOrder: -72
-  hopDuration: 0.3
+  hopDuration: 0.45
   hopArc: 1
+  toBackFrames:
+  - {fileID: 7232740470758948746, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 1521114620247639308, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 9181839721574613813, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 2233159243112924392, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 1914343133131609797, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 3595508931956800561, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -964104059655559360, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -2865936951233143844, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -2311507767822199826, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 8692255339856288267, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -1179098532004933646, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 1778278344309472990, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -48838076122272113, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -6018052900162394321, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 328956317641260253, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 6211114108889823283, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 1750376748503935458, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -1089359617420289151, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 964935367669140670, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 9147218959610297859, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 1766561144950823201, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: 7936872008525417200, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  - {fileID: -8457486618094648966, guid: f0fc85a814da047c69426fef6a88bbd1, type: 3}
+  toFrontFrames:
+  - {fileID: -3052291078397491470, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 4076084591693107163, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -7034665497567281248, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -1157500204966387455, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 6716477302352050465, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 4522318915897115725, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 4407858438693735767, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -8626903420908718760, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 3848928093963930286, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -1588209308153369886, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -4144199395634944523, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 5578075188676825463, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -6042249155048266747, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 4117571895361926628, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -2954974558397221800, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 3701799003580338288, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 1002108393115062997, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: 2160012314429375496, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -5666720005985233439, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  - {fileID: -1355378266805070227, guid: 90ac166388aeb4023a375ee116a83480, type: 3}
+  flipArtLift: 0.5625
   carHalfWidth: 1.9
   clearance: 0.25
+--- !u!114 &576361763393158676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5732746145143481204}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6be85dbbf32a34dca9af02d714ba9ba5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarWheelie
+  groundGrace: 0.1
+  afterJumpDelay: 0.15
 --- !u!1 &8916720292753583358
 GameObject:
   m_ObjectHideFlags: 0

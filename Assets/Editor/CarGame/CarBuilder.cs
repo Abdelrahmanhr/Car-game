@@ -16,6 +16,10 @@ public static class CarBuilder
     private const string JumpStripPath = EditorAssets.ArtFolder + "/Machine_jumping3.png";
     private const string TurnaroundStripPath = EditorAssets.ArtFolder + "/Car_Turnaround_animation.png";
     private const string DriveStripPath = EditorAssets.ArtFolder + "/machine_drive.png";
+    private const string WheelieStripPath = EditorAssets.ArtFolder + "/Manuel_wobble.png";
+    private const string WheelieLoopStripPath = EditorAssets.ArtFolder + "/Manuel_wobble_constant.png";
+    private const string FlipToBackStripPath = EditorAssets.ArtFolder + "/machine_flip_difinnitve_to_small.png";
+    private const string FlipToFrontStripPath = EditorAssets.ArtFolder + "/reverse_machine_flip_difinnitve_to_bigl.png";
     private const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
     private const string ExhaustMaterialPath = EditorAssets.ArtFolder + "/Generated/ExhaustParticle.mat";
 
@@ -23,12 +27,27 @@ public static class CarBuilder
     private const string LaunchClipPath = EditorAssets.ArtFolder + "/CarJumpLaunch.anim";
     private const string AirClipPath = EditorAssets.ArtFolder + "/CarAir.anim";
     private const string LandClipPath = EditorAssets.ArtFolder + "/CarLand.anim";
+    private const string WheelieUpClipPath = EditorAssets.ArtFolder + "/CarWheelieUp.anim";
+    private const string WheelieHoldClipPath = EditorAssets.ArtFolder + "/CarWheelieHold.anim";
+    private const string WheelieDownClipPath = EditorAssets.ArtFolder + "/CarWheelieDown.anim";
 
     // Machine_jumping3: 0–2 squash (while held), 3–11 push off and rise, 11 in the air, 12 landing.
     private static readonly int[] ChargeFrames = { 0, 1, 2 };
     private static readonly int[] LaunchFrames = { 3, 4, 5, 6, 7, 8, 9, 10, 11 };
     private static readonly int[] AirFrames = { 11 };
     private static readonly int[] LandFrames = { 12 };
+    // Manuel_wobble: 0 is the drive pose, 1–4 lift the nose; from 5 on it is one pass of Manuel_wobble_constant
+    // (its frame 0 = wobble frame 5), which loops while the wheelie is held. Dropping plays the lift backward.
+    private static readonly int[] WheelieUpFrames = { 0, 1, 2, 3, 4 };
+    private static readonly int[] WheelieHoldFrames = Enumerable.Range(0, 16).ToArray();
+    private static readonly int[] WheelieDownFrames = { 4, 3, 2, 1 };
+    private const int FlipToBackFrameCount = 23;
+    private const int FlipToFrontFrameCount = 20;
+    // Older builds drew the back-road car at 85% and hopped in 0.3 s; the flip art needs ≈42% and a slower hop.
+    private const float BackRoadOldScale = 0.85f;
+    private const float BackRoadNewScale = 0.42f;
+    private const float HopOldDuration = 0.3f;
+    private const float HopNewDuration = 0.45f;
     // Car_Turnaround_animation is a full 360° spin in 16 frames: 4 = facing right (the drive pose), 12 = facing left.
     // CarAnimator picks a frame from the spin angle, so the list starts at the drive pose.
     private const int SpinFrameCount = 16;
@@ -56,9 +75,13 @@ public static class CarBuilder
         AnimationClip launch = BuildClip(LaunchClipPath, JumpStripPath, "Machine_jumping3", LaunchFrames, 12f);
         AnimationClip air = BuildClip(AirClipPath, JumpStripPath, "Machine_jumping3", AirFrames, 12f);
         AnimationClip land = BuildClip(LandClipPath, JumpStripPath, "Machine_jumping3", LandFrames, 12f);
+        AnimationClip wheelieUp = BuildClip(WheelieUpClipPath, WheelieStripPath, "Manuel_wobble", WheelieUpFrames, 16f);
+        AnimationClip wheelieHold = BuildClip(WheelieHoldClipPath, WheelieLoopStripPath, "Manuel_wobble_constant", WheelieHoldFrames, 12f, loop: true);
+        AnimationClip wheelieDown = BuildClip(WheelieDownClipPath, WheelieStripPath, "Manuel_wobble", WheelieDownFrames, 20f);
         if (charge == null || launch == null || air == null || land == null) return;
+        if (wheelieUp == null || wheelieHold == null || wheelieDown == null) return;
 
-        RebuildController(charge, launch, air, land);
+        RebuildController(charge, launch, air, land, wheelieUp, wheelieHold, wheelieDown);
         AssetDatabase.SaveAssets();
     }
 
@@ -70,8 +93,16 @@ public static class CarBuilder
             .ToArray();
     }
 
-    /// <summary>A non-looping sprite clip. The last frame gets a full frame of time and then holds.</summary>
-    private static AnimationClip BuildClip(string clipPath, string texturePath, string spritePrefix, int[] frames, float frameRate)
+    /// <summary>All frames of a flip strip, in order.</summary>
+    private static Sprite[] LoadStrip(string texturePath, int frameCount)
+    {
+        string prefix = System.IO.Path.GetFileNameWithoutExtension(texturePath);
+        return Enumerable.Range(0, frameCount).Select(i => EditorAssets.LoadSprite(texturePath, $"{prefix}_{i}")).ToArray();
+    }
+
+    /// <summary>A sprite clip. The last frame gets a full frame of time; without loop it then holds.</summary>
+    private static AnimationClip BuildClip(string clipPath, string texturePath, string spritePrefix, int[] frames, float frameRate,
+                                           bool loop = false)
     {
         Sprite[] sprites = frames.Select(i => EditorAssets.LoadSprite(texturePath, $"{spritePrefix}_{i}")).ToArray();
         if (sprites.Any(s => s == null)) return null;
@@ -87,13 +118,14 @@ public static class CarBuilder
         AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
 
         AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
-        settings.loopTime = false;
+        settings.loopTime = loop;
         AnimationUtility.SetAnimationClipSettings(clip, settings);
         EditorUtility.SetDirty(clip);
         return clip;
     }
 
-    private static void RebuildController(AnimationClip charge, AnimationClip launch, AnimationClip air, AnimationClip land)
+    private static void RebuildController(AnimationClip charge, AnimationClip launch, AnimationClip air, AnimationClip land,
+                                          AnimationClip wheelieUp, AnimationClip wheelieHold, AnimationClip wheelieDown)
     {
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
         if (controller == null)
@@ -107,6 +139,7 @@ public static class CarBuilder
         controller.AddParameter("Charging", AnimatorControllerParameterType.Bool);
         controller.AddParameter("Jump", AnimatorControllerParameterType.Trigger);
         controller.AddParameter(new AnimatorControllerParameter { name = "DriveSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
+        controller.AddParameter("Wheelie", AnimatorControllerParameterType.Bool);
 
         // Keep the drive state (and its clip); rebuild everything else.
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
@@ -136,6 +169,27 @@ public static class CarBuilder
         AnimatorStateTransition landToDrive = Transition(landState, drive);
         landToDrive.hasExitTime = true;
         landToDrive.exitTime = 1f;
+
+        // Wheelie: lift once, balance (loops) while held, drop back to driving on release.
+        // CarWheelie already turns Wheelie off for jumps, charges, spins and road switches.
+        AnimatorState wheelieUpState = AddState(machine, "CarWheelieUp", wheelieUp, drive, new Vector3(0f, 200f));
+        AnimatorState wheelieHoldState = AddState(machine, "CarWheelieHold", wheelieHold, drive, new Vector3(0f, 330f));
+        AnimatorState wheelieDownState = AddState(machine, "CarWheelieDown", wheelieDown, drive, new Vector3(-250f, 260f));
+        Transition(drive, wheelieUpState).AddCondition(AnimatorConditionMode.If, 0f, "Wheelie");
+        Transition(wheelieUpState, wheelieDownState).AddCondition(AnimatorConditionMode.IfNot, 0f, "Wheelie");
+        AnimatorStateTransition upToHold = Transition(wheelieUpState, wheelieHoldState);
+        upToHold.hasExitTime = true;
+        upToHold.exitTime = 1f;
+        Transition(wheelieHoldState, wheelieDownState).AddCondition(AnimatorConditionMode.IfNot, 0f, "Wheelie");
+        Transition(wheelieDownState, wheelieUpState).AddCondition(AnimatorConditionMode.If, 0f, "Wheelie");
+        AnimatorStateTransition downToDrive = Transition(wheelieDownState, drive);
+        downToDrive.hasExitTime = true;
+        downToDrive.exitTime = 1f;
+        foreach (AnimatorState state in new[] { wheelieUpState, wheelieHoldState, wheelieDownState })
+        {
+            Transition(state, chargeState).AddCondition(AnimatorConditionMode.If, 0f, "Charging");
+            Transition(state, airState).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+        }
 
         // Any State transitions are checked first, so a jump always wins.
         AnimatorStateTransition toLaunch = machine.AddAnyStateTransition(launchState);
@@ -205,11 +259,13 @@ public static class CarBuilder
         var input = new SerializedObject(root.AddComponent<CarInput>());
         input.FindProperty("jumpAction").objectReferenceValue = FindAction("Jump");
         input.FindProperty("moveAction").objectReferenceValue = FindAction("Move");
+        input.FindProperty("wheelieAction").objectReferenceValue = FindAction("Wheelie");
         input.ApplyModifiedPropertiesWithoutUndo();
 
         root.AddComponent<CarDrive>();
         root.AddComponent<CarJump>();
         root.AddComponent<CarTricks>();
+        root.AddComponent<CarWheelie>();
 
         var visual = new GameObject("Visual");
         visual.transform.SetParent(root.transform, false);
@@ -275,15 +331,27 @@ public static class CarBuilder
             }
             if (root.GetComponent<CarRoadSwitch>() == null) AddRoadSwitch(root, visual);
 
+            if (root.GetComponent<CarWheelie>() == null) root.AddComponent<CarWheelie>();
+
             if (root.TryGetComponent(out CarInput input))
             {
                 var serialized = new SerializedObject(input);
                 SerializedProperty move = serialized.FindProperty("moveAction");
-                if (move.objectReferenceValue == null)
-                {
-                    move.objectReferenceValue = FindAction("Move");
-                    serialized.ApplyModifiedPropertiesWithoutUndo();
-                }
+                if (move.objectReferenceValue == null) move.objectReferenceValue = FindAction("Move");
+                SerializedProperty wheelie = serialized.FindProperty("wheelieAction");
+                if (wheelie.objectReferenceValue == null) wheelie.objectReferenceValue = FindAction("Wheelie");
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            if (root.TryGetComponent(out CarRoadSwitch roadSwitch))
+            {
+                var serialized = new SerializedObject(roadSwitch);
+                SerializedProperty scale = serialized.FindProperty("backRoadScale");
+                if (Mathf.Approximately(scale.floatValue, BackRoadOldScale)) scale.floatValue = BackRoadNewScale;
+                SerializedProperty hop = serialized.FindProperty("hopDuration");
+                if (Mathf.Approximately(hop.floatValue, HopOldDuration)) hop.floatValue = HopNewDuration;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                SetFlipFrames(roadSwitch);
             }
 
             if (root.TryGetComponent(out CarTricks tricks))
@@ -329,6 +397,21 @@ public static class CarBuilder
         var roadSwitch = new SerializedObject(root.AddComponent<CarRoadSwitch>());
         roadSwitch.FindProperty("visual").objectReferenceValue = visual;
         roadSwitch.ApplyModifiedPropertiesWithoutUndo();
+        SetFlipFrames(roadSwitch.targetObject);
+    }
+
+    private static void SetFlipFrames(Object roadSwitch)
+    {
+        var serialized = new SerializedObject(roadSwitch);
+        SetSprites(serialized.FindProperty("toBackFrames"), LoadStrip(FlipToBackStripPath, FlipToBackFrameCount));
+        SetSprites(serialized.FindProperty("toFrontFrames"), LoadStrip(FlipToFrontStripPath, FlipToFrontFrameCount));
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void SetSprites(SerializedProperty array, Sprite[] sprites)
+    {
+        array.arraySize = sprites.Length;
+        for (int i = 0; i < sprites.Length; i++) array.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
     }
 
     private static void AddSpinEffects(GameObject root, Transform visual, SpriteRenderer spriteRenderer)

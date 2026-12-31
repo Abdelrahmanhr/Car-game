@@ -3,8 +3,8 @@ using UnityEngine;
 /// <summary>
 /// Drives the car's Animator (on the Visual child) from gameplay state and mirrors the sprite when the car faces backward.
 /// While the car spins, the frame of the 360° spin sheet matching its angle replaces whatever the Animator showed,
-/// so spins can go either way and last as long as they're held.
-/// The Animator only swaps sprites; it never moves the Rigidbody's GameObject.
+/// so spins can go either way and last as long as they're held. During a road switch the flip frame from CarRoadSwitch
+/// replaces both. The Animator only swaps sprites; it never moves the Rigidbody's GameObject.
 /// Runs after CarJump/CarTricks so it always sees this frame's state.
 /// </summary>
 [DefaultExecutionOrder(50)]
@@ -15,6 +15,7 @@ public class CarAnimator : MonoBehaviour
     private static readonly int ChargingHash = Animator.StringToHash("Charging");
     private static readonly int JumpHash = Animator.StringToHash("Jump");
     private static readonly int DriveSpeedHash = Animator.StringToHash("DriveSpeed");
+    private static readonly int WheelieHash = Animator.StringToHash("Wheelie");
 
     [Tooltip("Animator on the Visual child.")]
     [SerializeField] private Animator animator;
@@ -35,12 +36,16 @@ public class CarAnimator : MonoBehaviour
     private GroundSensor groundSensor;
     private CarJump carJump;
     private CarTricks carTricks;
+    private CarWheelie carWheelie;
+    private CarRoadSwitch roadSwitch;
 
     private void Awake()
     {
         groundSensor = GetComponent<GroundSensor>();
         carJump = GetComponent<CarJump>();
         carTricks = GetComponent<CarTricks>();
+        TryGetComponent(out carWheelie);
+        TryGetComponent(out roadSwitch);
     }
 
     private void OnEnable() => carJump.Jumped += OnJumped;
@@ -50,12 +55,15 @@ public class CarAnimator : MonoBehaviour
     // Start, not Awake: the Animator on the Visual child must be initialised before its parameters can be read.
     private void Start()
     {
+        bool hasDriveSpeed = false, hasWheelie = false;
         foreach (AnimatorControllerParameter parameter in animator.parameters)
         {
-            if (parameter.nameHash == DriveSpeedHash) return;
+            hasDriveSpeed |= parameter.nameHash == DriveSpeedHash;
+            hasWheelie |= parameter.nameHash == WheelieHash;
         }
-        Debug.LogWarning("[Car Game] Car.controller is out of date (no 'DriveSpeed' parameter), so the wheels won't turn " +
-                         "backward in reverse. Run Tools > Car Game > Build Everything.", this);
+        if (hasDriveSpeed && hasWheelie) return;
+        Debug.LogWarning("[Car Game] Car.controller is out of date (missing the 'DriveSpeed' or 'Wheelie' parameter), so " +
+                         "reverse wheels or wheelies won't animate. Run Tools > Car Game > Build Everything.", this);
     }
 
     private void Update()
@@ -67,14 +75,21 @@ public class CarAnimator : MonoBehaviour
         animator.SetBool(ChargingHash, carJump.IsCharging);
         // Facing backward the sprite is mirrored but the car still moves right, so the wheels must turn the other way.
         animator.SetFloat(DriveSpeedHash, carTricks.IsFacingBackward ? -1f : 1f);
+        animator.SetBool(WheelieHash, carWheelie != null && carWheelie.InWheelie);
     }
 
     // After the Animator has written this frame's sprite.
     private void LateUpdate()
     {
-        bool spinning = carTricks.IsSpinning && spinFrames != null && spinFrames.Length > 0;
+        Sprite flip = roadSwitch != null ? roadSwitch.FlipSprite : null;
+        bool spinning = flip == null && carTricks.IsSpinning && spinFrames != null && spinFrames.Length > 0;
         // The spin frames are drawn for every angle, so they are never mirrored.
         spriteRenderer.flipX = carTricks.IsFacingBackward && !spinning;
+        if (flip != null)
+        {
+            spriteRenderer.sprite = flip;
+            return;
+        }
         if (!spinning) return;
 
         int frame = Mathf.RoundToInt(carTricks.SpinAngle / 360f * spinFrames.Length);

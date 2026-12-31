@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// Turns raw input into car commands, once per frame, before anything reads them.
 /// Keyboard/gamepad use the Jump action, and the Move action for tricks (A/D: spin left/right) and switching roads
-/// (W: to the back road, S: back to the front). A pointer (touch on mobile, mouse in the editor) works as
+/// (W: to the back road, S: back to the front), and the Wheelie action (Shift) for wheelies. A pointer (touch on mobile, mouse in the editor) works as
 /// hold-to-charge/release-to-jump; swiping instead cancels the jump and acts as the matching Move direction
 /// (keep the finger down after a sideways swipe to keep spinning).
 /// </summary>
@@ -16,6 +16,9 @@ public class CarInput : MonoBehaviour
 
     [Tooltip("Player/Move: left/right (A/D) spins in the air, up/down (W/S) switches between the front and back road.")]
     [SerializeField] private InputActionReference moveAction;
+
+    [Tooltip("Player/Wheelie: hold for a wheelie (Shift).")]
+    [SerializeField] private InputActionReference wheelieAction;
 
     [Tooltip("How far a stick must be pushed to count as a Move direction (0..1).")]
     [SerializeField, Range(0.1f, 0.9f)] private float stickThreshold = 0.5f;
@@ -44,6 +47,9 @@ public class CarInput : MonoBehaviour
     /// <summary>Spin direction currently held: -1 = left (A), 1 = right (D), 0 = none.</summary>
     public int SpinHeld { get; private set; }
 
+    /// <summary>The wheelie button is held down.</summary>
+    public bool WheelieHeld { get; private set; }
+
     /// <summary>Road switch pressed this frame: 1 = toward the back road (W), -1 = toward the front (S), 0 = none.</summary>
     public int RoadSwitchPressed { get; private set; }
 
@@ -59,6 +65,7 @@ public class CarInput : MonoBehaviour
         // Not disabled in OnDisable: the asset's actions may be shared with other systems.
         if (jumpAction != null) jumpAction.action.Enable();
         if (moveAction != null) moveAction.action.Enable();
+        if (wheelieAction != null) wheelieAction.action.Enable();
     }
 
     private void Update()
@@ -75,6 +82,7 @@ public class CarInput : MonoBehaviour
         RoadSwitchPressed = moveY != lastMoveY ? moveY : 0;
         lastMoveX = moveX;
         lastMoveY = moveY;
+        WheelieHeld = wheelieAction != null && wheelieAction.action.IsPressed();
 
         bool pointerPressed = false, pointerReleased = false, pointerSwiped = false;
         Pointer pointer = pointerInput ? Pointer.current : null;
